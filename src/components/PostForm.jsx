@@ -1,0 +1,296 @@
+import { useEffect, useState } from "react";
+import { SAMPLE_IMAGES, SAMPLE_VIDEOS } from "../data/posts";
+
+function getInitials(name) {
+  return name
+    .trim()
+    .split(/[\s.]+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+function PostForm({ currentUser, onAddPost, onClose }) {
+  const [content, setContent] = useState("");
+  const [location, setLocation] = useState("");
+  const [category, setCategory] = useState("React");
+  const [mediaType, setMediaType] = useState("image");
+  const [imageUrl, setImageUrl] = useState(SAMPLE_IMAGES[0].url);
+  const [videoUrl, setVideoUrl] = useState(SAMPLE_VIDEOS[0].url);
+  const [localObjectUrl, setLocalObjectUrl] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (localObjectUrl) {
+        URL.revokeObjectURL(localObjectUrl);
+      }
+    };
+  }, [localObjectUrl]);
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (localObjectUrl) {
+      URL.revokeObjectURL(localObjectUrl);
+    }
+    const url = URL.createObjectURL(file);
+    setLocalObjectUrl(url);
+    if (mediaType === "video") {
+      setVideoUrl(url);
+    } else {
+      setMediaType("image");
+      setImageUrl(url);
+    }
+    if (error) setError("");
+  }
+
+  function handleReset() {
+    setContent("");
+    setLocation("");
+    setCategory("React");
+    setMediaType("image");
+    setImageUrl(SAMPLE_IMAGES[0].url);
+    setVideoUrl(SAMPLE_VIDEOS[0].url);
+    setLocalObjectUrl("");
+    setError("");
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const trimmedContent = content.trim();
+
+    if (!trimmedContent) {
+      setError("Vui lòng nhập chú thích cho bài viết.");
+      return;
+    }
+
+    onAddPost({
+      content: trimmedContent,
+      location: location.trim() || currentUser.subtitle || "Lớp Ứng dụng Web",
+      category,
+      mediaType,
+      imageUrl: mediaType === "image" ? (imageUrl.trim() || SAMPLE_IMAGES[0].url) : "",
+      videoUrl: mediaType === "video" ? (videoUrl.trim() || SAMPLE_VIDEOS[0].url) : "",
+    });
+
+    handleReset();
+  }
+
+  return (
+    <section className="ig-create-view">
+      <div className="ig-create-grid">
+        <form className="ig-post-form" onSubmit={handleSubmit}>
+          <div className="ig-form-header">
+            <div>
+              <h2>Tạo bài viết mới</h2>
+              <p className="ig-form-subtitle">Đăng ảnh, video Reels hoặc chia sẻ trạng thái lên bảng tin</p>
+            </div>
+            <button
+              type="button"
+              className="ig-icon-close"
+              onClick={onClose}
+              aria-label="Đóng form"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="ig-posting-as">
+            <span className="ig-ring">
+              <span className="ig-avatar-sm">{getInitials(currentUser.name)}</span>
+            </span>
+            <div>
+              <strong>{currentUser.name}</strong>
+              <span>Đang đăng bằng tài khoản hiện tại</span>
+            </div>
+          </div>
+
+          {error && <p className="ig-form-error">{error}</p>}
+
+          <div className="ig-media-tabs" role="tablist" aria-label="Loại nội dung">
+            <button
+              type="button"
+              className={`ig-media-tab ${mediaType === "image" ? "active" : ""}`}
+              onClick={() => setMediaType("image")}
+            >
+              🖼 Ảnh
+            </button>
+            <button
+              type="button"
+              className={`ig-media-tab ${mediaType === "video" ? "active" : ""}`}
+              onClick={() => setMediaType("video")}
+            >
+              🎬 Video
+            </button>
+            <button
+              type="button"
+              className={`ig-media-tab ${mediaType === "text" ? "active" : ""}`}
+              onClick={() => setMediaType("text")}
+            >
+              ✍ Thẻ chữ
+            </button>
+          </div>
+
+          <label className="ig-field">
+            <span>Viết chú thích ({content.length}/160)</span>
+            <textarea
+              rows={3}
+              placeholder="Hôm nay bạn đang học gì? Thêm #hashtag..."
+              value={content}
+              maxLength={160}
+              onChange={(e) => {
+                setContent(e.target.value);
+                if (error) setError("");
+              }}
+            />
+          </label>
+
+          <div className="ig-form-row-2">
+            <label className="ig-field">
+              <span>Chủ đề</span>
+              <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                <option value="React">React</option>
+                <option value="Frontend">Frontend</option>
+                <option value="Trending">Trending</option>
+              </select>
+            </label>
+
+            <label className="ig-field">
+              <span>Vị trí (tùy chọn)</span>
+              <input
+                type="text"
+                placeholder="Ví dụ: TP. Hồ Chí Minh"
+                value={location}
+                maxLength={40}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+            </label>
+          </div>
+
+          {mediaType === "image" && (
+            <div className="ig-field">
+              <span>Ảnh bài viết (URL hoặc tải lên từ máy)</span>
+              <input
+                type="url"
+                placeholder="Dán link ảnh hoặc chọn từ máy"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+              />
+              <div className="ig-media-tools">
+                <label className="ig-file-btn">
+                  📷 Chọn ảnh từ máy
+                  <input type="file" accept="image/*" onChange={handleFileChange} hidden />
+                </label>
+                <div className="ig-preset-chips">
+                  {SAMPLE_IMAGES.map((sample) => (
+                    <button
+                      key={sample.label}
+                      type="button"
+                      className={`ig-preset-chip ${imageUrl === sample.url ? "active" : ""}`}
+                      onClick={() => setImageUrl(sample.url)}
+                    >
+                      {sample.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {mediaType === "video" && (
+            <div className="ig-field">
+              <span>Video (.mp4 / .webm)</span>
+              <input
+                type="url"
+                placeholder="Dán link video hoặc chọn từ máy"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+              />
+              <div className="ig-media-tools">
+                <label className="ig-file-btn">
+                  🎥 Chọn video từ máy
+                  <input type="file" accept="video/*" onChange={handleFileChange} hidden />
+                </label>
+                <div className="ig-preset-chips">
+                  {SAMPLE_VIDEOS.map((sample) => (
+                    <button
+                      key={sample.label}
+                      type="button"
+                      className={`ig-preset-chip ${videoUrl === sample.url ? "active" : ""}`}
+                      onClick={() => setVideoUrl(sample.url)}
+                    >
+                      {sample.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="ig-form-actions">
+            <button type="submit" className="ig-btn-primary">
+              Chia sẻ bài viết
+            </button>
+            <button type="button" className="ig-btn-secondary" onClick={handleReset}>
+              Xóa form
+            </button>
+            <button type="button" className="ig-btn-ghost" onClick={onClose}>
+              Hủy
+            </button>
+          </div>
+        </form>
+
+        {/* Live Instagram Post Preview */}
+        <div className="ig-preview-wrap" aria-label="Xem trước bài viết Instagram">
+          <p className="ig-preview-label">Xem trước bài đăng</p>
+          <article className="ig-card ig-preview-card">
+            <div className="ig-card-header">
+              <div className="ig-card-user">
+                <span className="ig-ring">
+                  <span className="ig-avatar-sm">{getInitials(currentUser.name)}</span>
+                </span>
+                <div>
+                  <strong>{currentUser.name}</strong>
+                  <span className="ig-card-sub">{location.trim() || currentUser.subtitle}</span>
+                </div>
+              </div>
+              <span className="ig-badge">{category}</span>
+            </div>
+
+            <div className="ig-media-box">
+              {mediaType === "image" && imageUrl ? (
+                <img src={imageUrl} alt="Xem trước" className="ig-media-el" />
+              ) : mediaType === "video" && videoUrl ? (
+                <video
+                  key={videoUrl}
+                  src={videoUrl}
+                  className="ig-media-el"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                />
+              ) : (
+                <div className="ig-quote-canvas">
+                  <p>{content.trim() || "Nội dung bài viết của bạn sẽ hiển thị tại đây..."}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="ig-card-body">
+              <div className="ig-caption">
+                <strong>{currentUser.name}</strong>{" "}
+                <span>{content.trim() || "Viết chú thích cho bài viết..."}</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default PostForm;

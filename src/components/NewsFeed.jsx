@@ -1,19 +1,50 @@
 import { useEffect } from "react";
 import PostCard from "./PostCard";
 
-function NewsFeed({ posts, onLike }) {
+function NewsFeed({
+  posts,
+  currentUser,
+  title = "",
+  followedAuthors,
+  likedIds,
+  muted,
+  onToggleMute,
+  onToggleFollow,
+  onLike,
+  onAddComment,
+  onToggleBookmark,
+  onShare,
+}) {
   console.log("Render NewsFeed");
   useEffect(() => {
     console.log("NewsFeed: effect setup");
     return () => console.log("NewsFeed: effect cleanup");
   }, []);
+
   return (
-    <section className="feed">
-      <div className="feed-header">
-        <h2>Bảng tin ({posts.length} bài viết)</h2>
-      </div>
-      <div className="feed-stream">
-        {posts.map(post => <PostCard key={post.id} post={post} onLike={onLike} />)}
+    <section className="ig-feed">
+      {title ? (
+        <div className="ig-feed-heading">
+          <h2>{title} ({posts.length} bài viết)</h2>
+        </div>
+      ) : null}
+      <div className="ig-feed-stream">
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            currentUser={currentUser}
+            isFollowing={followedAuthors.includes(post.author)}
+            isLiked={likedIds.includes(post.id)}
+            muted={muted}
+            onToggleMute={onToggleMute}
+            onToggleFollow={onToggleFollow}
+            onLike={onLike}
+            onAddComment={onAddComment}
+            onToggleBookmark={onToggleBookmark}
+            onShare={onShare}
+          />
+        ))}
       </div>
     </section>
   );

@@ -1,7 +1,7 @@
 function Footer() {
   return (
     <footer className="footer">
-      <span>© 2026 | Letters Social Mini</span>
+      <span>© 2026 | Letters Social Mini · Giao diện Instagram</span>
     </footer>
   );
 }
