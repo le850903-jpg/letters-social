@@ -1,27 +1,27 @@
 import { useState } from "react";
 
-const CATEGORIES = ["Tất cả", "React", "Frontend", "Trending"];
+const TOPICS = ["Tất cả", "Học tập", "Công nghệ", "Chia sẻ"];
 
 function ExploreView({ posts, title = "Khám phá", onSelectPost }) {
-  const [selectedCategory, setSelectedCategory] = useState("Tất cả");
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
 
-  const filtered = selectedCategory === "Tất cả"
+  const filtered = selectedTopic === "Tất cả"
     ? posts
-    : posts.filter((post) => (post.category || "Trending") === selectedCategory);
+    : posts.filter((post) => (post.topic || post.category || "Chia sẻ") === selectedTopic);
 
   return (
     <section className="ig-explore-view">
       <div className="ig-explore-header">
         <h2>{title}</h2>
         <div className="ig-category-pills">
-          {CATEGORIES.map((cat) => (
+          {TOPICS.map((topic) => (
             <button
-              key={cat}
+              key={topic}
               type="button"
-              className={`ig-category-pill ${selectedCategory === cat ? "active" : ""}`}
-              onClick={() => setSelectedCategory(cat)}
+              className={`ig-category-pill ${selectedTopic === topic ? "active" : ""}`}
+              onClick={() => setSelectedTopic(topic)}
             >
-              {cat}
+              {topic}
             </button>
           ))}
         </div>
@@ -29,7 +29,7 @@ function ExploreView({ posts, title = "Khám phá", onSelectPost }) {
 
       {filtered.length === 0 ? (
         <div className="ig-empty-state">
-          <p>Chưa có bài viết nào trong chủ đề "{selectedCategory}".</p>
+          <p>Chưa có bài viết nào trong chủ đề "{selectedTopic}".</p>
         </div>
       ) : (
         <div className="ig-square-grid">
@@ -60,7 +60,7 @@ function ExploreView({ posts, title = "Khám phá", onSelectPost }) {
                 <img src={post.imageUrl} alt={post.content} />
               ) : (
                 <div className="ig-tile-quote">
-                  <p>{post.content}</p>
+                  <p>{post.content.slice(0, 72)}{post.content.length > 72 ? "..." : ""}</p>
                 </div>
               )}
 

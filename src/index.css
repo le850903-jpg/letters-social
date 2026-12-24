@@ -1986,3 +1986,194 @@ button {
     justify-content: center;
   }
 }
+
+/* =========================================================
+   Buổi 8: REST API Toolbar, Filters, Expand & Footer Form
+   ========================================================= */
+.ig-api-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  border-radius: 12px;
+}
+
+.ig-api-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ig-api-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ig-muted);
+}
+
+.ig-api-filters select {
+  background: var(--ig-surface-input);
+  color: var(--ig-text);
+  border: 1px solid var(--ig-border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ig-api-filters select option {
+  background: var(--ig-surface);
+  color: var(--ig-text);
+}
+
+.ig-liked-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--ig-text);
+}
+
+.ig-api-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ig-muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--ig-border-soft);
+}
+
+.ig-api-stats strong {
+  color: var(--ig-text);
+}
+
+.ig-api-status,
+.ig-form-status {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ig-blue-soft);
+  color: var(--ig-blue);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ig-api-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ig-error-bg);
+  border: 1px solid var(--ig-error-border);
+  color: var(--ig-error-text);
+  font-size: 13px;
+}
+
+.ig-expand-btn {
+  background: transparent;
+  padding: 0 0 0 6px;
+  color: var(--ig-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ig-expand-btn:hover {
+  color: var(--ig-text);
+}
+
+.ig-quote-canvas.is-api {
+  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 50%, #0f172a 100%);
+}
+
+/* Footer Feedback Form */
+.ig-footer-feedback {
+  margin-top: 28px;
+  padding: 16px;
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ig-feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ig-feedback-form label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ig-text);
+}
+
+.ig-feedback-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ig-feedback-row input {
+  flex: 1;
+  background: var(--ig-surface-input);
+  color: var(--ig-text);
+  border: 1px solid var(--ig-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ig-feedback-row input:focus {
+  border-color: var(--ig-blue);
+}
+
+.ig-feedback-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ig-error-text);
+}
+
+.ig-feedback-ok {
+  margin: 0;
+  font-size: 12px;
+  color: #22c55e;
+}
+
+.ig-footer-copy {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ig-muted);
+  text-align: center;
+}
+
+/* =========================================================
+   Avatar Photo Styling
+   ========================================================= */
+.ig-rail-avatar,
+.ig-story-avatar,
+.ig-avatar-sm,
+.ig-avatar-md,
+.ig-avatar-lg-sm,
+.ig-profile-avatar {
+  overflow: hidden;
+}
+
+.ig-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

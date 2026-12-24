@@ -1,21 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import Avatar from "./Avatar";
 
-function getInitials(name) {
-  return name
-    .trim()
-    .split(/[\s.]+/)
-    .filter(Boolean)
-    .slice(-2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
+const PREVIEW_LIMIT = 90;
 
 function PostCard({
   post,
   currentUser,
   isFollowing,
-  isLiked,
   muted,
   onToggleMute,
   onToggleFollow,
@@ -33,6 +24,7 @@ function PostCard({
   const [isPlaying, setIsPlaying] = useState(true);
   const [mediaError, setMediaError] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [shareNotice, setShareNotice] = useState("");
@@ -40,6 +32,11 @@ function PostCard({
   const comments = post.comments ?? [];
   const bookmarks = post.bookmarks ?? 0;
   const shares = post.shares ?? 0;
+  const isLiked = Boolean(post.liked);
+  const topicLabel = post.topic || post.category || "Chia sẻ";
+  const isLong = post.content.length > PREVIEW_LIMIT;
+  const displayContent =
+    isLong && !expanded ? `${post.content.slice(0, PREVIEW_LIMIT)}...` : post.content;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -74,7 +71,9 @@ function PostCard({
   }
 
   function handleDoubleClickLike() {
-    onLike(post.id);
+    if (!isLiked) {
+      onLike(post.id);
+    }
     setHeartBurst(true);
     setTimeout(() => setHeartBurst(false), 750);
   }
@@ -106,13 +105,13 @@ function PostCard({
       <div className="ig-card-header">
         <div className="ig-card-user">
           <span className="ig-ring">
-            <span className="ig-avatar-sm">{getInitials(post.author)}</span>
+            <Avatar name={post.author} src={post.avatar} className="ig-avatar-sm" />
           </span>
           <div className="ig-user-meta">
             <div className="ig-user-line">
               <strong>{post.author}</strong>
               <span className="ig-dot">•</span>
-              <span className="ig-time">{post.time}</span>
+              <span className="ig-time">{post.time || "Vừa xong"}</span>
               {post.author !== currentUser.name && (
                 <>
                   <span className="ig-dot">•</span>
@@ -126,7 +125,10 @@ function PostCard({
                 </>
               )}
             </div>
-            {post.location && <span className="ig-card-sub">{post.location}</span>}
+            <span className="ig-card-sub">
+              {post.location || "Lớp Ứng dụng Web"} · {topicLabel}
+              {post.source === "api" ? " · API" : ""}
+            </span>
           </div>
         </div>
         <button
@@ -182,9 +184,11 @@ function PostCard({
             onError={() => setMediaError(true)}
           />
         ) : (
-          <div className="ig-quote-canvas">
-            <span className="ig-quote-tag">#{post.category || "LettersSocial"}</span>
-            <p>{post.content}</p>
+          <div className={`ig-quote-canvas ${post.source === "api" ? "is-api" : ""}`}>
+            <span className="ig-quote-tag">
+              #{topicLabel} {post.source === "api" ? "· REST API" : ""}
+            </span>
+            <p>{displayContent}</p>
             <small>— {post.author}</small>
           </div>
         )}
@@ -204,8 +208,8 @@ function PostCard({
               type="button"
               className={`ig-action-btn ${isLiked ? "is-liked" : ""}`}
               onClick={() => onLike(post.id)}
-              aria-label="Thích"
-              title="Thích"
+              aria-label={isLiked ? "Bỏ thích" : "Thích"}
+              title={isLiked ? "Bỏ thích" : "Thích"}
             >
               <svg viewBox="0 0 24 24" className="ig-icon-heart">
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -260,9 +264,18 @@ function PostCard({
           </span>
         </div>
 
-        {/* Caption */}
+        {/* Caption + Xem thêm / Thu gọn */}
         <div className="ig-caption">
-          <strong>{post.author}</strong> <span>{post.content}</span>
+          <strong>{post.author}</strong> <span>{displayContent}</span>
+          {isLong && (
+            <button
+              type="button"
+              className="ig-expand-btn"
+              onClick={() => setExpanded((prev) => !prev)}
+            >
+              {expanded ? "Thu gọn" : "Xem thêm"}
+            </button>
+          )}
         </div>
 
         {/* Comments */}

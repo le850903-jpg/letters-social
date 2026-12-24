@@ -1,21 +1,15 @@
 import { useEffect, useState } from "react";
+import Avatar from "./Avatar";
 import { SAMPLE_IMAGES, SAMPLE_VIDEOS } from "../data/posts";
 
-function getInitials(name) {
-  return name
-    .trim()
-    .split(/[\s.]+/)
-    .filter(Boolean)
-    .slice(-2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+function sanitizeText(value) {
+  return value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
 }
 
-function PostForm({ currentUser, onAddPost, onClose }) {
+function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError = "" }) {
   const [content, setContent] = useState("");
   const [location, setLocation] = useState("");
-  const [category, setCategory] = useState("React");
+  const [topic, setTopic] = useState("Học tập");
   const [mediaType, setMediaType] = useState("image");
   const [imageUrl, setImageUrl] = useState(SAMPLE_IMAGES[0].url);
   const [videoUrl, setVideoUrl] = useState(SAMPLE_VIDEOS[0].url);
@@ -50,7 +44,7 @@ function PostForm({ currentUser, onAddPost, onClose }) {
   function handleReset() {
     setContent("");
     setLocation("");
-    setCategory("React");
+    setTopic("Học tập");
     setMediaType("image");
     setImageUrl(SAMPLE_IMAGES[0].url);
     setVideoUrl(SAMPLE_VIDEOS[0].url);
@@ -58,25 +52,35 @@ function PostForm({ currentUser, onAddPost, onClose }) {
     setError("");
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const trimmedContent = content.trim();
+    const cleanContent = sanitizeText(content);
 
-    if (!trimmedContent) {
-      setError("Vui lòng nhập chú thích cho bài viết.");
+    if (!cleanContent) {
+      setError("Vui lòng nhập nội dung bài viết (không được để trống).");
       return;
     }
 
-    onAddPost({
-      content: trimmedContent,
-      location: location.trim() || currentUser.subtitle || "Lớp Ứng dụng Web",
-      category,
+    if (cleanContent.length < 3) {
+      setError("Nội dung bài viết cần ít nhất 3 ký tự.");
+      return;
+    }
+
+    const ok = await onAddPost({
+      author: currentUser.name,
+      topic,
+      category: topic,
+      content: cleanContent,
+      location: sanitizeText(location) || currentUser.subtitle || "Lớp Ứng dụng Web",
       mediaType,
       imageUrl: mediaType === "image" ? (imageUrl.trim() || SAMPLE_IMAGES[0].url) : "",
       videoUrl: mediaType === "video" ? (videoUrl.trim() || SAMPLE_VIDEOS[0].url) : "",
     });
 
-    handleReset();
+    // Bài tập nâng cao B: chỉ reset form khi POST thành công.
+    if (ok) {
+      handleReset();
+    }
   }
 
   return (
@@ -86,7 +90,7 @@ function PostForm({ currentUser, onAddPost, onClose }) {
           <div className="ig-form-header">
             <div>
               <h2>Tạo bài viết mới</h2>
-              <p className="ig-form-subtitle">Đăng ảnh, video Reels hoặc chia sẻ trạng thái lên bảng tin</p>
+              <p className="ig-form-subtitle">Gửi bài viết qua REST API (JSONPlaceholder) lên bảng tin</p>
             </div>
             <button
               type="button"
@@ -100,7 +104,7 @@ function PostForm({ currentUser, onAddPost, onClose }) {
 
           <div className="ig-posting-as">
             <span className="ig-ring">
-              <span className="ig-avatar-sm">{getInitials(currentUser.name)}</span>
+              <Avatar name={currentUser.name} src={currentUser.avatar} className="ig-avatar-sm" />
             </span>
             <div>
               <strong>{currentUser.name}</strong>
@@ -108,7 +112,16 @@ function PostForm({ currentUser, onAddPost, onClose }) {
             </div>
           </div>
 
-          {error && <p className="ig-form-error">{error}</p>}
+          {sending && (
+            <p className="ig-form-status" role="status">
+              Đang gửi bài viết...
+            </p>
+          )}
+          {(error || sendError) && (
+            <p className="ig-form-error" role="alert">
+              {error || sendError}
+            </p>
+          )}
 
           <div className="ig-media-tabs" role="tablist" aria-label="Loại nội dung">
             <button
@@ -135,12 +148,12 @@ function PostForm({ currentUser, onAddPost, onClose }) {
           </div>
 
           <label className="ig-field">
-            <span>Viết chú thích ({content.length}/160)</span>
+            <span>Nội dung bài viết ({content.length}/200)</span>
             <textarea
               rows={3}
               placeholder="Hôm nay bạn đang học gì? Thêm #hashtag..."
               value={content}
-              maxLength={160}
+              maxLength={200}
               onChange={(e) => {
                 setContent(e.target.value);
                 if (error) setError("");
@@ -151,10 +164,10 @@ function PostForm({ currentUser, onAddPost, onClose }) {
           <div className="ig-form-row-2">
             <label className="ig-field">
               <span>Chủ đề</span>
-              <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="React">React</option>
-                <option value="Frontend">Frontend</option>
-                <option value="Trending">Trending</option>
+              <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+                <option value="Học tập">Học tập</option>
+                <option value="Công nghệ">Công nghệ</option>
+                <option value="Chia sẻ">Chia sẻ</option>
               </select>
             </label>
 
@@ -231,10 +244,10 @@ function PostForm({ currentUser, onAddPost, onClose }) {
           )}
 
           <div className="ig-form-actions">
-            <button type="submit" className="ig-btn-primary">
-              Chia sẻ bài viết
+            <button type="submit" className="ig-btn-primary" disabled={sending}>
+              {sending ? "Đang gửi..." : "Đăng bài"}
             </button>
-            <button type="button" className="ig-btn-secondary" onClick={handleReset}>
+            <button type="button" className="ig-btn-secondary" onClick={handleReset} disabled={sending}>
               Xóa form
             </button>
             <button type="button" className="ig-btn-ghost" onClick={onClose}>
@@ -250,14 +263,14 @@ function PostForm({ currentUser, onAddPost, onClose }) {
             <div className="ig-card-header">
               <div className="ig-card-user">
                 <span className="ig-ring">
-                  <span className="ig-avatar-sm">{getInitials(currentUser.name)}</span>
+                  <Avatar name={currentUser.name} src={currentUser.avatar} className="ig-avatar-sm" />
                 </span>
                 <div>
                   <strong>{currentUser.name}</strong>
                   <span className="ig-card-sub">{location.trim() || currentUser.subtitle}</span>
                 </div>
               </div>
-              <span className="ig-badge">{category}</span>
+              <span className="ig-badge">{topic}</span>
             </div>
 
             <div className="ig-media-box">
@@ -275,6 +288,7 @@ function PostForm({ currentUser, onAddPost, onClose }) {
                 />
               ) : (
                 <div className="ig-quote-canvas">
+                  <span className="ig-quote-tag">#{topic}</span>
                   <p>{content.trim() || "Nội dung bài viết của bạn sẽ hiển thị tại đây..."}</p>
                 </div>
               )}

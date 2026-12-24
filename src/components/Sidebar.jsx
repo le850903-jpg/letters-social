@@ -1,13 +1,4 @@
-function getInitials(name) {
-  return name
-    .trim()
-    .split(/[\s.]+/)
-    .filter(Boolean)
-    .slice(-2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
+import Avatar from "./Avatar";
 
 function Sidebar({
   currentUser,
@@ -124,7 +115,7 @@ function Sidebar({
           className={`ig-rail-btn ${activePage === "profile" ? "active" : ""}`}
           onClick={() => onNavigate("profile")}
         >
-          <span className="ig-rail-avatar">{getInitials(currentUser.name)}</span>
+          <Avatar name={currentUser.name} src={currentUser.avatar} className="ig-rail-avatar" />
           <span className="ig-rail-text">Trang cá nhân</span>
         </button>
       </nav>

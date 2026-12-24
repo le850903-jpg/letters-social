@@ -6,7 +6,6 @@ function NewsFeed({
   currentUser,
   title = "",
   followedAuthors,
-  likedIds,
   muted,
   onToggleMute,
   onToggleFollow,
@@ -35,7 +34,6 @@ function NewsFeed({
             post={post}
             currentUser={currentUser}
             isFollowing={followedAuthors.includes(post.author)}
-            isLiked={likedIds.includes(post.id)}
             muted={muted}
             onToggleMute={onToggleMute}
             onToggleFollow={onToggleFollow}

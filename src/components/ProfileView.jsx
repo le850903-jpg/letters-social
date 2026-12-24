@@ -1,22 +1,11 @@
 import { useState } from "react";
-
-function getInitials(name) {
-  return name
-    .trim()
-    .split(/[\s.]+/)
-    .filter(Boolean)
-    .slice(-2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
+import Avatar from "./Avatar";
 
 function ProfileView({
   currentUser,
   onUpdateUserName,
   posts,
   followedAuthors,
-  likedIds,
   onSelectPost,
   onGoCreate,
 }) {
@@ -26,7 +15,7 @@ function ProfileView({
 
   const totalLikes = posts.reduce((sum, post) => sum + post.likes, 0);
   const bookmarkedPosts = posts.filter((post) => post.bookmarked);
-  const likedPosts = posts.filter((post) => likedIds.includes(post.id));
+  const likedPosts = posts.filter((post) => post.liked);
   const myPosts = posts.filter((post) => post.author === currentUser.name);
 
   const visiblePosts =
@@ -47,7 +36,7 @@ function ProfileView({
     <section className="ig-profile-view">
       <div className="ig-profile-header">
         <div className="ig-profile-avatar-ring">
-          <div className="ig-profile-avatar">{getInitials(currentUser.name)}</div>
+          <Avatar name={currentUser.name} src={currentUser.avatar} className="ig-profile-avatar" />
         </div>
         <div className="ig-profile-info">
           <div className="ig-profile-top-row">
@@ -142,7 +131,7 @@ function ProfileView({
               ? "Bạn chưa đăng bài viết nào bằng tài khoản này."
               : tab === "saved"
                 ? "Chưa có bài viết nào được lưu. Bấm biểu tượng Lưu ở góc phải bài viết để lưu lại."
-                : "Bạn chưa thích bài viết nào trong phiên này."}
+                : "Bạn chưa thích bài viết nào."}
           </p>
         </div>
       ) : (
@@ -163,7 +152,7 @@ function ProfileView({
                 <img src={post.imageUrl} alt={post.content} />
               ) : (
                 <div className="ig-tile-quote">
-                  <p>{post.content}</p>
+                  <p>{post.content.slice(0, 72)}{post.content.length > 72 ? "..." : ""}</p>
                 </div>
               )}
 
