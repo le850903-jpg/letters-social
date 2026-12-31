@@ -1,5 +1,14 @@
 # React + Vite
 
+## Map setup
+
+The community map uses Mapbox. Create a Mapbox public access token, then copy
+`.env.example` to `.env.local` and set `VITE_MAPBOX_TOKEN` to your token. Restart
+the Vite development server after changing the file. `.env.local` is ignored by
+Git, so your token will not be committed.
+
+Without a token, the map shows a setup message and cannot load.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

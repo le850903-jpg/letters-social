@@ -1,21 +1,18 @@
+import { Link } from "react-router-dom";
+
 function Header({
   theme,
   onToggleTheme,
   showNoel,
   onToggleNoel,
-  onNavigate,
   searchQuery,
   onSearchChange,
 }) {
   return (
     <header className="ig-mobile-header">
-      <button
-        type="button"
-        className="ig-brand"
-        onClick={() => onNavigate("home")}
-      >
+      <Link to="/" className="ig-brand">
         <span className="ig-wordmark">Letters Social</span>
-      </button>
+      </Link>
 
       <div className="ig-mobile-search">
         <input

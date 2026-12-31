@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
-import Header from "./components/Header";
-import Sidebar from "./components/Sidebar";
-import NewsFeed from "./components/NewsFeed";
-import PostForm from "./components/PostForm";
-import ExploreView from "./components/ExploreView";
-import ProfileView from "./components/ProfileView";
-import PostCard from "./components/PostCard";
-import Footer from "./components/Footer";
-import ChristmasDecor from "./components/ChristmasDecor";
-import Avatar from "./components/Avatar";
+import { Link, NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import Header from "./components/Header.jsx";
+import Sidebar from "./components/Sidebar.jsx";
+import Navigation from "./components/Navigation.jsx";
+import NewsFeed from "./components/NewsFeed.jsx";
+import ExploreView from "./components/ExploreView.jsx";
+import PostCard from "./components/PostCard.jsx";
+import MapView from "./components/MapView.jsx";
+import ChristmasDecor from "./components/ChristmasDecor.jsx";
+import Avatar from "./components/Avatar.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import CreatePostPage from "./pages/CreatePostPage.jsx";
+import MapPage from "./pages/MapPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import AboutPage from "./pages/AboutPage.jsx";
+import HelpPage from "./pages/HelpPage.jsx";
 import { initialPosts } from "./data/posts";
 import { getPosts, sendPost } from "./services/postService";
 import { DEFAULT_USER_AVATAR, getAvatarUrl } from "./utils/avatars";
@@ -31,15 +37,15 @@ function App() {
   const [showNoel, setShowNoel] = useState(true);
   const [currentUser, setCurrentUser] = useState({
     name: "letters.social",
+    developerName: "Nguyễn Văn A",
     subtitle: "Lớp Ứng dụng Web",
     avatar: DEFAULT_USER_AVATAR,
   });
   const [posts, setPosts] = useState(initialPosts);
   const [showFeed, setShowFeed] = useState(true);
-  const [activePage, setActivePage] = useState("home");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [topic, setTopic] = useState("Tất cả");
   const [likedOnly, setLikedOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reloading, setReloading] = useState(false);
@@ -50,6 +56,15 @@ function App() {
   const [muted, setMuted] = useState(true);
   const [modalPostId, setModalPostId] = useState(null);
   const [messagesOpen, setMessagesOpen] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachedLocation, setAttachedLocation] = useState(null);
+  const [focusLocation, setFocusLocation] = useState(null);
+  const [locationShareOpen, setLocationShareOpen] = useState(false);
+  const [locationSearch, setLocationSearch] = useState("");
+  const [locationRecipients, setLocationRecipients] = useState([]);
+  const [locationShareStatus, setLocationShareStatus] = useState("");
+  const navigate = useNavigate();
   console.log("Render App");
 
   const uniqueAuthors = Array.from(
@@ -64,11 +79,12 @@ function App() {
         setLoading(true);
         setError("");
         const apiPosts = await getPosts(controller.signal);
-        setPosts((current) => {
-          const existingIds = new Set(current.map((p) => p.id));
-          const uniqueApiPosts = apiPosts.filter((p) => !existingIds.has(p.id));
-          return [...current, ...uniqueApiPosts];
-        });
+        if (!controller.signal.aborted) {
+          setPosts((current) => [
+            ...current.filter((p) => !String(p.id).startsWith("api-")),
+            ...apiPosts,
+          ]);
+        }
       } catch (err) {
         if (err.name !== "AbortError") setError(err.message);
       } finally {
@@ -79,7 +95,7 @@ function App() {
     return () => controller.abort();
   }, []);
 
-  // Bài tập nâng cao A: Tải lại từ API không trùng id
+  // Tải lại từ API không trùng id
   async function handleReloadApi() {
     try {
       setReloading(true);
@@ -125,7 +141,7 @@ function App() {
       setSendError("");
       await sendPost(newPost);
       const localPost = {
-        id: `local-${Date.now()}`,
+        id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         ...newPost,
         author: currentUser.name,
         avatar: getAvatarUrl(currentUser.name, currentUser.avatar),
@@ -139,10 +155,11 @@ function App() {
         source: "local",
       };
       setPosts((current) => [localPost, ...current]);
-      setActivePage("home");
+      setAttachedLocation(null);
       setShowFeed(true);
-      setSelectedTopic("Tất cả");
+      setTopic("Tất cả");
       setLikedOnly(false);
+      navigate("/");
       return true;
     } catch (err) {
       setSendError(err.message);
@@ -205,11 +222,33 @@ function App() {
     );
   }
 
-  function handleNavigate(page) {
-    setActivePage(page);
+  function handleResetNavigationUI() {
     setSearchOpen(false);
     setSendError("");
     setModalPostId(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleChooseLocation(loc) {
+    setSelectedLocation(loc);
+  }
+
+  function handleUseLocationForPost(loc) {
+    setAttachedLocation(loc);
+    setSendError("");
+    navigate("/create");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleOpenMapLocation(post) {
+    if (!post?.location || typeof post.location !== "object") return;
+    setFocusLocation({
+      lng: post.location.lng,
+      lat: post.location.lat,
+      name: post.locationName || "",
+    });
+    setModalPostId(null);
+    navigate("/map");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -236,7 +275,7 @@ function App() {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredPosts = posts.filter((post) => {
     const postTopic = post.topic || post.category || "Chia sẻ";
-    const matchesTopic = selectedTopic === "Tất cả" || postTopic === selectedTopic;
+    const matchesTopic = topic === "Tất cả" || postTopic === topic;
     const matchesLiked = !likedOnly || Boolean(post.liked);
     const matchesQuery =
       !normalizedQuery ||
@@ -259,7 +298,6 @@ function App() {
         onToggleTheme={handleToggleTheme}
         showNoel={showNoel}
         onToggleNoel={() => setShowNoel((prev) => !prev)}
-        onNavigate={handleNavigate}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -267,8 +305,7 @@ function App() {
       <div className="ig-layout">
         <Sidebar
           currentUser={currentUser}
-          activePage={activePage}
-          onNavigate={handleNavigate}
+          onNavigate={handleResetNavigationUI}
           searchOpen={searchOpen}
           onToggleSearch={() => setSearchOpen((prev) => !prev)}
           followedAuthors={followedAuthors}
@@ -316,121 +353,118 @@ function App() {
         )}
 
         <main className="ig-main">
-          {activePage === "home" && (
-            <div className="ig-home-columns">
-              <div className="ig-feed-col">
-                {/* Stories Row */}
-                <div className="ig-stories-row" aria-label="Tin nổi bật">
-                  <button
-                    type="button"
-                    className="ig-story-item"
-                    onClick={() => handleNavigate("create")}
-                  >
-                    <span className="ig-story-ring ig-story-ring-add">
-                      <span className="ig-story-avatar">+</span>
-                    </span>
-                    <span className="ig-story-name">Đăng bài</span>
-                  </button>
-                  {posts.slice(0, 6).map((post) => (
-                    <button
-                      key={post.id}
-                      type="button"
-                      className="ig-story-item"
-                      onClick={() => setModalPostId(post.id)}
-                    >
-                      <span className="ig-story-ring">
-                        <Avatar
-                          name={post.author}
-                          src={post.avatar}
-                          className="ig-story-avatar"
-                        />
-                      </span>
-                      <span className="ig-story-name">{post.author}</span>
-                    </button>
-                  ))}
-                </div>
+          <div className="ig-main-stack">
+            <Navigation />
 
-                {/* Buổi 8 Toolbar, Filters & API Stats */}
-                <div className="ig-api-bar">
-                  <div className="ig-api-toolbar">
-                    <button
-                      type="button"
-                      className="ig-btn-primary ig-btn-sm"
-                      onClick={() => handleNavigate("create")}
-                    >
-                      Tạo bài viết
-                    </button>
-                    <button
-                      type="button"
-                      className="ig-btn-secondary ig-btn-sm"
-                      onClick={() => setShowFeed((prev) => !prev)}
-                    >
-                      {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-                    </button>
-                    <button
-                      type="button"
-                      className="ig-btn-secondary ig-btn-sm"
-                      onClick={handleReloadApi}
-                      disabled={loading || reloading}
-                    >
-                      {reloading ? "Đang tải lại..." : "Tải lại từ API"}
-                    </button>
-                  </div>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <HomePage
+                    posts={posts}
+                    filteredPosts={filteredPosts}
+                    currentUser={currentUser}
+                    followedAuthors={followedAuthors}
+                    uniqueAuthors={uniqueAuthors}
+                    onToggleFollow={handleToggleFollow}
+                    onLike={handleLike}
+                    onAddComment={handleAddComment}
+                    onToggleBookmark={handleToggleBookmark}
+                    onShare={handleShare}
+                    muted={muted}
+                    onToggleMute={() => setMuted((prev) => !prev)}
+                    loading={loading}
+                    reloading={reloading}
+                    error={error}
+                    onReloadApi={handleReloadApi}
+                    topic={topic}
+                    setTopic={setTopic}
+                    likedOnly={likedOnly}
+                    setLikedOnly={setLikedOnly}
+                    showFeed={showFeed}
+                    setShowFeed={setShowFeed}
+                    showMap={showMap}
+                    setShowMap={setShowMap}
+                    selectedLocation={selectedLocation}
+                    onChooseLocation={handleChooseLocation}
+                    onUseLocationForPost={handleUseLocationForPost}
+                    onOpenLocationShare={() => {
+                      setLocationShareOpen(true);
+                      setLocationShareStatus("");
+                    }}
+                    onSelectPost={(id) => setModalPostId(id)}
+                    onOpenMapLocation={handleOpenMapLocation}
+                    localCount={localCount}
+                    apiCount={apiCount}
+                    onResetFilters={() => {
+                      setTopic("Tất cả");
+                      setLikedOnly(false);
+                      setSearchQuery("");
+                    }}
+                    theme={theme}
+                  />
+                }
+              />
 
-                  <div className="ig-api-filters">
-                    <label htmlFor="topic-filter">
-                      Chủ đề:{" "}
-                      <select
-                        id="topic-filter"
-                        value={selectedTopic}
-                        onChange={(e) => setSelectedTopic(e.target.value)}
-                      >
-                        <option>Tất cả</option>
-                        <option>Học tập</option>
-                        <option>Công nghệ</option>
-                        <option>Chia sẻ</option>
-                      </select>
-                    </label>
-                    <label className="ig-liked-check">
-                      <input
-                        type="checkbox"
-                        checked={likedOnly}
-                        onChange={(e) => setLikedOnly(e.target.checked)}
-                      />
-                      Chỉ xem bài đã thích
-                    </label>
-                  </div>
+              <Route
+                path="/create"
+                element={
+                  <CreatePostPage
+                    currentUser={currentUser}
+                    onAddPost={handleAddPost}
+                    sending={sending}
+                    sendError={sendError}
+                    attachedLocation={attachedLocation}
+                    onClearAttachedLocation={() => setAttachedLocation(null)}
+                    theme={theme}
+                    posts={posts}
+                  />
+                }
+              />
 
-                  <div className="ig-api-stats">
-                    <span>Cục bộ: <strong>{localCount}</strong></span>
-                    {apiCount > 0 && (
-                      <span>API: <strong>{apiCount}</strong></span>
-                    )}
-                    <span>Hiển thị: <strong>{filteredPosts.length}</strong>/{posts.length}</span>
-                  </div>
+              <Route
+                path="/map"
+                element={
+                  <MapPage
+                    posts={posts}
+                    selectedLocation={selectedLocation}
+                    focusLocation={focusLocation}
+                    onChooseLocation={handleChooseLocation}
+                    onUseLocationForPost={handleUseLocationForPost}
+                    onOpenLocationShare={() => {
+                      setLocationShareOpen(true);
+                      setLocationShareStatus("");
+                    }}
+                    onSelectPost={(id) => setModalPostId(id)}
+                    theme={theme}
+                  />
+                }
+              />
 
-                  {loading && (
-                    <p className="ig-api-status" role="status">
-                      Đang tải bài viết từ API...
-                    </p>
-                  )}
-                  {reloading && (
-                    <p className="ig-api-status" role="status">
-                      Đang tải lại dữ liệu từ API...
-                    </p>
-                  )}
-                  {error && (
-                    <p className="ig-api-error" role="alert">
-                      {error}. Đang dùng dữ liệu mẫu.
-                    </p>
-                  )}
-                </div>
+              <Route
+                path="/profile"
+                element={
+                  <ProfilePage
+                    currentUser={currentUser}
+                    onUpdateUserName={handleUpdateUserName}
+                    posts={posts}
+                    followedAuthors={followedAuthors}
+                    onSelectPost={(id) => setModalPostId(id)}
+                  />
+                }
+              />
 
-                {showFeed ? (
-                  filteredPosts.length > 0 ? (
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/help" element={<HelpPage />} />
+
+              <Route
+                path="/following"
+                element={
+                  followingPosts.length > 0 ? (
                     <NewsFeed
-                      posts={filteredPosts}
+                      posts={followingPosts}
                       currentUser={currentUser}
+                      title="Đang theo dõi"
                       followedAuthors={followedAuthors}
                       muted={muted}
                       onToggleMute={() => setMuted((prev) => !prev)}
@@ -439,182 +473,65 @@ function App() {
                       onAddComment={handleAddComment}
                       onToggleBookmark={handleToggleBookmark}
                       onShare={handleShare}
+                      onOpenMapLocation={handleOpenMapLocation}
                     />
                   ) : (
                     <div className="ig-empty-state">
-                      <p>Không có bài viết nào phù hợp với bộ lọc hiện tại.</p>
-                      <button
-                        type="button"
-                        className="ig-btn-secondary"
-                        onClick={() => {
-                          setSelectedTopic("Tất cả");
-                          setLikedOnly(false);
-                          setSearchQuery("");
-                        }}
-                      >
-                        Đặt lại bộ lọc
-                      </button>
+                      <h3>Chưa có bài viết từ người bạn theo dõi</h3>
+                      <p>Hãy quay lại Trang chủ và bấm Theo dõi những bạn cùng lớp nhé.</p>
+                      <Link to="/" className="ig-btn-primary ig-link-btn-box">
+                        Về Trang chủ
+                      </Link>
                     </div>
                   )
-                ) : (
-                  <div className="ig-empty-state">
-                    <p>Bảng tin đang được ẩn.</p>
-                    <button
-                      type="button"
-                      className="ig-btn-primary"
-                      onClick={() => setShowFeed(true)}
-                    >
-                      Hiện bảng tin
-                    </button>
-                  </div>
-                )}
+                }
+              />
 
-                <Footer />
-              </div>
-
-              {/* Right Suggestions Panel (30% column) */}
-              <aside className="ig-right-panel">
-                <div className="ig-me-row">
-                  <Avatar
-                    name={currentUser.name}
-                    src={currentUser.avatar}
-                    className="ig-avatar-md"
+              <Route
+                path="/explore"
+                element={
+                  <ExploreView
+                    posts={filteredPosts}
+                    title="Khám phá"
+                    onSelectPost={(id) => setModalPostId(id)}
                   />
-                  <div className="ig-me-info">
-                    <strong>{currentUser.name}</strong>
-                    <span>{currentUser.subtitle}</span>
+                }
+              />
+
+              <Route
+                path="/reels"
+                element={
+                  reelsPosts.length > 0 ? (
+                    <ExploreView
+                      posts={reelsPosts}
+                      title="Reels Video"
+                      onSelectPost={(id) => setModalPostId(id)}
+                    />
+                  ) : (
+                    <div className="ig-empty-state">
+                      <h3>Chưa có video Reels nào</h3>
+                      <Link to="/create" className="ig-btn-primary ig-link-btn-box">
+                        + Đăng bài mới
+                      </Link>
+                    </div>
+                  )
+                }
+              />
+
+              <Route
+                path="*"
+                element={
+                  <div className="ig-empty-state">
+                    <h2>Không tìm thấy trang.</h2>
+                    <p>Đường dẫn bạn mở không tồn tại trong Letters Social Mini.</p>
+                    <Link to="/" className="ig-btn-primary ig-link-btn-box">
+                      Về Trang chủ
+                    </Link>
                   </div>
-                  <button
-                    type="button"
-                    className="ig-link-btn"
-                    onClick={() => handleNavigate("profile")}
-                  >
-                    Chuyển
-                  </button>
-                </div>
-
-                <div className="ig-suggest-header">
-                  <span>Gợi ý cho bạn</span>
-                  <button
-                    type="button"
-                    className="ig-link-btn-muted"
-                    onClick={() => handleNavigate("explore")}
-                  >
-                    Xem tất cả
-                  </button>
-                </div>
-
-                <div className="ig-suggest-list">
-                  {uniqueAuthors.slice(0, 5).map((author) => {
-                    const isFollowing = followedAuthors.includes(author);
-                    return (
-                      <div key={author} className="ig-suggest-row">
-                        <div className="ig-suggest-user">
-                          <Avatar name={author} className="ig-avatar-lg-sm" />
-                          <div>
-                            <strong>{author}</strong>
-                            <span>Gợi ý cho bạn</span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className={`ig-link-btn ${isFollowing ? "is-muted" : ""}`}
-                          onClick={() => handleToggleFollow(author)}
-                        >
-                          {isFollowing ? "Đang theo dõi" : "Theo dõi"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="ig-right-footer">
-                  <p>Giới thiệu · Trợ giúp · Báo chí · API · Việc làm · Quyền riêng tư · Điều khoản · Vị trí · Ngôn ngữ</p>
-                  <p>© 2026 LETTERS SOCIAL MINI 4.0</p>
-                </div>
-              </aside>
-            </div>
-          )}
-
-          {activePage === "following" && (
-            followingPosts.length > 0 ? (
-              <NewsFeed
-                posts={followingPosts}
-                currentUser={currentUser}
-                title="Đang theo dõi"
-                followedAuthors={followedAuthors}
-                muted={muted}
-                onToggleMute={() => setMuted((prev) => !prev)}
-                onToggleFollow={handleToggleFollow}
-                onLike={handleLike}
-                onAddComment={handleAddComment}
-                onToggleBookmark={handleToggleBookmark}
-                onShare={handleShare}
+                }
               />
-            ) : (
-              <div className="ig-empty-state">
-                <h3>Chưa có bài viết từ người bạn theo dõi</h3>
-                <p>Hãy quay lại Trang chủ và bấm Theo dõi những bạn cùng lớp nhé.</p>
-                <button
-                  type="button"
-                  className="ig-btn-primary"
-                  onClick={() => handleNavigate("home")}
-                >
-                  Về Trang chủ
-                </button>
-              </div>
-            )
-          )}
-
-          {activePage === "explore" && (
-            <ExploreView
-              posts={filteredPosts}
-              title="Khám phá"
-              onSelectPost={(id) => setModalPostId(id)}
-            />
-          )}
-
-          {activePage === "reels" && (
-            reelsPosts.length > 0 ? (
-              <ExploreView
-                posts={reelsPosts}
-                title="Reels Video"
-                onSelectPost={(id) => setModalPostId(id)}
-              />
-            ) : (
-              <div className="ig-empty-state">
-                <h3>Chưa có video Reels nào</h3>
-                <button
-                  type="button"
-                  className="ig-btn-primary"
-                  onClick={() => handleNavigate("create")}
-                >
-                  + Đăng video mới
-                </button>
-              </div>
-            )
-          )}
-
-          {activePage === "create" && (
-            <PostForm
-              currentUser={currentUser}
-              onAddPost={handleAddPost}
-              onClose={() => handleNavigate("home")}
-              sending={sending}
-              sendError={sendError}
-            />
-          )}
-
-          {activePage === "profile" && (
-            <ProfileView
-              currentUser={currentUser}
-              onUpdateUserName={handleUpdateUserName}
-              posts={posts}
-              followedAuthors={followedAuthors}
-              onSelectPost={(id) => setModalPostId(id)}
-              onGoCreate={() => handleNavigate("create")}
-            />
-          )}
+            </Routes>
+          </div>
         </main>
       </div>
 
@@ -634,8 +551,12 @@ function App() {
               </button>
             </div>
             <div className="ig-messages-popup-body">
-              <p><strong>Nguyễn Minh Anh:</strong> Giao diện IG kết nối API chạy mượt quá!</p>
-              <p><strong>Võ Gia Huy:</strong> Thử nút Tải lại từ API & Đăng bài nha 🚀</p>
+              <p>
+                <strong>Nguyễn Minh Anh:</strong> Giao diện SPA chuyển trang mượt quá!
+              </p>
+              <p>
+                <strong>Võ Gia Huy:</strong> Bấm vào Bản đồ để xem ảnh bài đăng theo vị trí nha 📍
+              </p>
             </div>
           </div>
         )}
@@ -657,46 +578,42 @@ function App() {
 
       {/* Mobile Bottom Nav */}
       <nav className="ig-mobile-nav" aria-label="Điều hướng di động">
-        <button
-          type="button"
-          className={`ig-mobile-btn ${activePage === "home" ? "active" : ""}`}
-          onClick={() => handleNavigate("home")}
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `ig-mobile-btn ${isActive ? "active" : ""}`}
           aria-label="Trang chủ"
         >
           🏠
-        </button>
-        <button
-          type="button"
-          className={`ig-mobile-btn ${activePage === "explore" ? "active" : ""}`}
-          onClick={() => handleNavigate("explore")}
+        </NavLink>
+        <NavLink
+          to="/explore"
+          className={({ isActive }) => `ig-mobile-btn ${isActive ? "active" : ""}`}
           aria-label="Khám phá"
         >
           🧭
-        </button>
-        <button
-          type="button"
-          className={`ig-mobile-btn ${activePage === "create" ? "active" : ""}`}
-          onClick={() => handleNavigate("create")}
-          aria-label="Tạo bài viết"
+        </NavLink>
+        <NavLink
+          to="/create"
+          className={({ isActive }) => `ig-mobile-btn ${isActive ? "active" : ""}`}
+          aria-label="Đăng bài"
         >
           ➕
-        </button>
-        <button
-          type="button"
-          className={`ig-mobile-btn ${activePage === "reels" ? "active" : ""}`}
-          onClick={() => handleNavigate("reels")}
-          aria-label="Reels"
+        </NavLink>
+        <NavLink
+          to="/map"
+          className={({ isActive }) => `ig-mobile-btn ${isActive ? "active" : ""}`}
+          aria-label="Bản đồ"
         >
-          🎬
-        </button>
-        <button
-          type="button"
-          className={`ig-mobile-btn ${activePage === "profile" ? "active" : ""}`}
-          onClick={() => handleNavigate("profile")}
-          aria-label="Trang cá nhân"
+          📍
+        </NavLink>
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `ig-mobile-btn ${isActive ? "active" : ""}`}
+          aria-label="Hồ sơ"
         >
           👤
-        </button>
+        </NavLink>
       </nav>
 
       {/* Post Detail Modal */}
@@ -729,8 +646,135 @@ function App() {
               onAddComment={handleAddComment}
               onToggleBookmark={handleToggleBookmark}
               onShare={handleShare}
+              onOpenMapLocation={handleOpenMapLocation}
             />
           </div>
+        </div>
+      )}
+
+      {locationShareOpen && (
+        <div
+          className="location-share-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chia sẻ vị trí"
+        >
+          <div className="location-share-map">
+            <MapView
+              onLocationChange={handleChooseLocation}
+              posts={posts}
+              selectedLocation={selectedLocation}
+              theme={theme}
+            />
+            <button
+              type="button"
+              className="location-share-back"
+              onClick={() => setLocationShareOpen(false)}
+              aria-label="Đóng"
+            >
+              ‹
+            </button>
+            <div className="location-share-title">📍 Chia sẻ vị trí</div>
+            <button
+              type="button"
+              className="location-share-locate"
+              onClick={() => {
+                if (!navigator.geolocation) {
+                  setLocationShareStatus("Trình duyệt không hỗ trợ lấy vị trí.");
+                  return;
+                }
+                setLocationShareStatus("Đang lấy vị trí hiện tại…");
+                navigator.geolocation.getCurrentPosition(
+                  ({ coords }) => {
+                    setSelectedLocation({ lng: coords.longitude, lat: coords.latitude });
+                    setLocationShareStatus("Đã cập nhật vị trí hiện tại.");
+                  },
+                  () =>
+                    setLocationShareStatus(
+                      "Không lấy được vị trí. Hãy cho phép truy cập vị trí hoặc chọn điểm trên bản đồ."
+                    ),
+                  { enableHighAccuracy: true, timeout: 10000 }
+                );
+              }}
+              aria-label="Lấy vị trí hiện tại"
+            >
+              ➤
+            </button>
+            <button
+              type="button"
+              className="location-share-bookmark"
+              onClick={() =>
+                setLocationShareStatus("Chạm vào bản đồ để chọn vị trí muốn chia sẻ.")
+              }
+              aria-label="Chọn vị trí trên bản đồ"
+            >
+              ⌖
+            </button>
+          </div>
+          <section className="location-share-sheet">
+            <div className="location-sheet-handle" />
+            <h2>Chia sẻ vị trí với bạn bè</h2>
+            <label className="location-search">
+              <span aria-hidden="true">⌕</span>
+              <input
+                value={locationSearch}
+                onChange={(event) => setLocationSearch(event.target.value)}
+                placeholder="Tìm kiếm bạn bè…"
+              />
+            </label>
+            {locationShareStatus && (
+              <p className="location-share-status" role="status">
+                {locationShareStatus}
+              </p>
+            )}
+            <div className="location-friend-list">
+              {uniqueAuthors
+                .filter((name) => name.toLowerCase().includes(locationSearch.toLowerCase()))
+                .map((name) => {
+                  const authorPost = posts.find((post) => post.author === name);
+                  const checked = locationRecipients.includes(name);
+                  return (
+                    <button
+                      type="button"
+                      className={`location-friend${checked ? " selected" : ""}`}
+                      key={name}
+                      onClick={() =>
+                        setLocationRecipients((current) =>
+                          checked
+                            ? current.filter((item) => item !== name)
+                            : [...current, name]
+                        )
+                      }
+                    >
+                      <Avatar src={authorPost?.avatar} name={name} className="ig-avatar-md" />
+                      <span className="location-friend-name">{name}</span>
+                      <span className="location-friend-check">{checked ? "✓" : "+"}</span>
+                    </button>
+                  );
+                })}
+              {uniqueAuthors.length === 0 && (
+                <p className="location-share-status">Chưa có bạn bè để chia sẻ.</p>
+              )}
+            </div>
+            <button
+              type="button"
+              className="ig-btn-primary location-share-submit"
+              disabled={!locationRecipients.length}
+              onClick={() => {
+                if (!selectedLocation) {
+                  setLocationShareStatus(
+                    "Chọn vị trí trên bản đồ hoặc bấm nút định vị trước."
+                  );
+                  return;
+                }
+                setLocationShareStatus(
+                  `Đã chọn chia sẻ vị trí với ${locationRecipients.length} người.`
+                );
+              }}
+            >
+              Chia sẻ vị trí{locationRecipients.length ? ` · ${locationRecipients.length}` : ""}
+            </button>
+          </section>
         </div>
       )}
     </div>

@@ -748,8 +748,11 @@ button {
   cursor: not-allowed;
 }
 
-/* Right Suggestions Panel (30% column) */
+/* Right Suggestions Panel (30% column, pinned on scroll) */
 .ig-right-panel {
+  position: sticky;
+  top: 28px;
+  align-self: start;
   width: 100%;
   max-width: 340px;
   padding-top: 14px;
@@ -2176,4 +2179,475 @@ button {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* =========================================================
+   Buổi 9: Mapbox Map Panel & Geocoder
+   ========================================================= */
+.map-panel {
+  background: var(--ig-surface);
+  color: var(--ig-text);
+  border: 1px solid var(--ig-border);
+  padding: 18px;
+  border-radius: 12px;
+  margin: 0 0 18px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.map-container {
+  width: 100%;
+  height: 360px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--ig-border);
+}
+
+.map-post-marker {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 62px;
+  padding: 3px;
+  overflow: visible;
+  border: 2px solid #ff3b63;
+  border-radius: 16px;
+  background: #171a1f;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .5);
+  cursor: pointer;
+}
+
+.map-post-marker::after {
+  content: "";
+  position: absolute;
+  left: 19px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: #171a1f;
+  border-right: 2px solid #ff3b63;
+  border-bottom: 2px solid #ff3b63;
+  transform: rotate(45deg);
+}
+
+.map-post-marker > img:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 11px;
+}
+
+.map-post-marker .map-post-marker-avatar {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 23px;
+  height: 23px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #343943;
+}
+
+.map-post-popup { color: #20242a; min-width: 150px; }
+.map-post-popup strong { display: block; margin-bottom: 5px; }
+.map-post-popup p { margin: 0 0 5px; font-size: 13px; }
+
+.map-token-alert {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ig-error-bg);
+  border: 1px solid var(--ig-error-border);
+  color: var(--ig-error-text);
+  font-size: 13px;
+}
+
+.map-selected-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.map-coords,
+.map-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ig-muted);
+}
+
+.map-coords {
+  color: var(--ig-text);
+  font-weight: 600;
+}
+
+.map-share-open { align-self: flex-start; }
+
+.location-share-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: #101317;
+  color: #f5f7fa;
+  display: flex;
+  flex-direction: column;
+}
+
+.location-share-map {
+  position: relative;
+  flex: 1 1 58%;
+  min-height: 240px;
+  background: #122c43;
+  overflow: hidden;
+}
+
+.location-share-map .map-container {
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  border: 0;
+  border-radius: 0;
+}
+
+.location-share-map .map-token-alert {
+  margin: 70px 18px 0;
+}
+
+.location-share-back,
+.location-share-locate,
+.location-share-bookmark {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(24, 33, 54, .82);
+  box-shadow: 0 4px 18px rgba(0,0,0,.2);
+  cursor: pointer;
+}
+
+.location-share-back {
+  top: 18px; left: 18px; width: 48px; height: 48px;
+  border-radius: 50%; font-size: 34px; line-height: 1;
+}
+
+.location-share-title {
+  position: absolute;
+  top: 20px; left: 50%; transform: translateX(-50%);
+  padding: 12px 20px; border-radius: 28px;
+  background: rgba(24, 33, 54, .88); font-weight: 700;
+  white-space: nowrap; pointer-events: none;
+}
+
+.location-share-locate,
+.location-share-bookmark {
+  right: 18px; width: 48px; height: 48px; border-radius: 50%; font-size: 23px;
+}
+.location-share-locate { top: 82px; }
+.location-share-bookmark { top: 140px; }
+
+.location-share-sheet {
+  flex: 0 0 min(42%, 390px);
+  min-height: 255px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px max(18px, calc((100vw - 600px) / 2)) 18px;
+  background: #171a1f;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -8px 30px rgba(0,0,0,.24);
+}
+
+.location-sheet-handle { width: 48px; height: 4px; border-radius: 4px; background: #777d86; margin: 0 auto 2px; }
+.location-share-sheet h2 { font-size: 17px; margin: 0; }
+.location-search { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 28px; background: #2a2e34; color: #aeb6c1; }
+.location-search span { font-size: 24px; line-height: 1; }
+.location-search input { flex: 1; min-width: 0; border: 0; outline: 0; color: #fff; background: transparent; font: inherit; }
+.location-search input::placeholder { color: #aeb6c1; }
+.location-share-status { margin: 0; color: #aeb6c1; font-size: 13px; }
+.location-friend-list { overflow-y: auto; min-height: 50px; }
+.location-friend { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 2px; color: inherit; text-align: left; background: transparent; border: 0; cursor: pointer; }
+.location-friend-name { flex: 1; font-weight: 600; }
+.location-friend-check { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #30353d; color: #d8dde5; font-size: 18px; }
+.location-friend.selected .location-friend-check { background: #1687f8; color: white; }
+.location-share-submit { flex: 0 0 auto; width: 100%; }
+.location-share-submit:disabled { opacity: .5; cursor: not-allowed; }
+
+.ig-attached-location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--ig-blue-soft);
+  border: 1px solid rgba(0, 149, 246, 0.35);
+  color: var(--ig-blue);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mapboxgl-ctrl-geocoder {
+  min-width: 220px;
+  max-width: 300px;
+  font-family: inherit;
+}
+
+@media (max-width: 600px) {
+  .map-container {
+    height: 280px;
+  }
+  .location-share-sheet { flex-basis: 52%; min-height: 270px; padding-left: 18px; padding-right: 18px; }
+  .location-share-title { top: 20px; font-size: 13px; padding: 11px 14px; }
+}
+
+/* =========================================================
+   Buổi 10: React Router Navigation, SPA Pages & Map Pins
+   ========================================================= */
+a.ig-rail-btn,
+a.ig-story-item,
+a.ig-mobile-btn,
+a.ig-brand,
+a.ig-link-btn,
+a.ig-link-btn-muted,
+a.ig-link-btn-box {
+  text-decoration: none;
+}
+
+.ig-link-btn-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ig-main-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  border-radius: 12px;
+  justify-content: center;
+}
+
+.nav-link {
+  color: var(--ig-muted);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-link:hover {
+  background: var(--ig-surface-hover);
+  color: var(--ig-text);
+}
+
+.nav-link.active {
+  background: var(--ig-blue);
+  color: #ffffff;
+}
+
+.ig-page-shell {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ig-page-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  border-radius: 12px;
+}
+
+.ig-page-banner h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.ig-page-banner p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ig-muted);
+}
+
+.ig-dev-card,
+.ig-info-card {
+  background: var(--ig-surface);
+  border: 1px solid var(--ig-border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ig-dev-card h2,
+.ig-info-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.ig-dev-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.ig-dev-grid p,
+.ig-info-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ig-dev-card small {
+  color: var(--ig-muted);
+}
+
+.ig-help-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ig-info-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.ig-location-link {
+  background: transparent;
+  padding: 0;
+  color: var(--ig-blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ig-location-link:hover {
+  text-decoration: underline;
+}
+
+.ig-inline-map-box .map-container {
+  height: 260px;
+}
+
+.map-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.map-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-page-panel .map-container {
+  height: 500px;
+}
+
+.map-post-marker-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.map-post-marker-circle::after {
+  left: 16px;
+}
+
+.map-post-marker-circle > img:first-child {
+  border-radius: 50%;
+}
+
+.map-popup-thumb {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.map-post-popup small {
+  display: block;
+  color: #5b6370;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.map-popup-btn {
+  margin-top: 6px;
+  width: 100%;
+  background: #0095f6;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .nav {
+    justify-content: flex-start;
+  }
+
+  .ig-dev-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .map-page-panel .map-container {
+    height: 360px;
+  }
+}
+
+.ig-external-link {
+  color: var(--ig-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ig-external-link:hover {
+  text-decoration: underline;
 }

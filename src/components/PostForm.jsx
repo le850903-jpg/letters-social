@@ -1,14 +1,27 @@
 import { useEffect, useState } from "react";
 import Avatar from "./Avatar";
-import { SAMPLE_IMAGES, SAMPLE_VIDEOS } from "../data/posts";
+import MapView from "./MapView";
+import { SAMPLE_IMAGES, SAMPLE_VIDEOS, VIETNAM_SPOTS } from "../data/posts";
 
 function sanitizeText(value) {
   return value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
 }
 
-function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError = "" }) {
+function PostForm({
+  currentUser,
+  onAddPost,
+  onClose,
+  sending = false,
+  sendError = "",
+  attachedLocation = null,
+  onClearAttachedLocation,
+  theme = "dark",
+  posts = [],
+}) {
   const [content, setContent] = useState("");
-  const [location, setLocation] = useState("");
+  const [locationName, setLocationName] = useState("");
+  const [pickedCoords, setPickedCoords] = useState(null);
+  const [showInlineMap, setShowInlineMap] = useState(false);
   const [topic, setTopic] = useState("Học tập");
   const [mediaType, setMediaType] = useState("image");
   const [imageUrl, setImageUrl] = useState(SAMPLE_IMAGES[0].url);
@@ -43,7 +56,10 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
 
   function handleReset() {
     setContent("");
-    setLocation("");
+    setLocationName("");
+    setPickedCoords(null);
+    onClearAttachedLocation?.();
+    setShowInlineMap(false);
     setTopic("Học tập");
     setMediaType("image");
     setImageUrl(SAMPLE_IMAGES[0].url);
@@ -66,15 +82,21 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
       return;
     }
 
+    const cleanLocationName = sanitizeText(locationName);
+    const finalCoords = pickedCoords ?? attachedLocation;
+
     const ok = await onAddPost({
       author: currentUser.name,
       topic,
       category: topic,
       content: cleanContent,
-      location: sanitizeText(location) || currentUser.subtitle || "Lớp Ứng dụng Web",
+      location: finalCoords
+        ? { lng: finalCoords.lng, lat: finalCoords.lat }
+        : cleanLocationName || currentUser.subtitle || "Lớp Ứng dụng Web",
+      locationName: finalCoords ? cleanLocationName || finalCoords.name || "Vị trí đã chọn" : "",
       mediaType,
-      imageUrl: mediaType === "image" ? (imageUrl.trim() || SAMPLE_IMAGES[0].url) : "",
-      videoUrl: mediaType === "video" ? (videoUrl.trim() || SAMPLE_VIDEOS[0].url) : "",
+      imageUrl: mediaType === "image" ? imageUrl.trim() || SAMPLE_IMAGES[0].url : "",
+      videoUrl: mediaType === "video" ? videoUrl.trim() || SAMPLE_VIDEOS[0].url : "",
     });
 
     // Bài tập nâng cao B: chỉ reset form khi POST thành công.
@@ -83,6 +105,8 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
     }
   }
 
+  const activeCoords = pickedCoords ?? attachedLocation;
+
   return (
     <section className="ig-create-view">
       <div className="ig-create-grid">
@@ -90,7 +114,9 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
           <div className="ig-form-header">
             <div>
               <h2>Tạo bài viết mới</h2>
-              <p className="ig-form-subtitle">Gửi bài viết qua REST API (JSONPlaceholder) lên bảng tin</p>
+              <p className="ig-form-subtitle">
+                Đăng ảnh kèm vị trí trên bản đồ & gửi qua REST API
+              </p>
             </div>
             <button
               type="button"
@@ -151,7 +177,7 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
             <span>Nội dung bài viết ({content.length}/200)</span>
             <textarea
               rows={3}
-              placeholder="Hôm nay bạn đang học gì? Thêm #hashtag..."
+              placeholder="Hôm nay bạn đang ở đâu? Thêm #hashtag..."
               value={content}
               maxLength={200}
               onChange={(e) => {
@@ -172,15 +198,83 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
             </label>
 
             <label className="ig-field">
-              <span>Vị trí (tùy chọn)</span>
+              <span>Tên địa điểm</span>
               <input
                 type="text"
-                placeholder="Ví dụ: TP. Hồ Chí Minh"
-                value={location}
-                maxLength={40}
-                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Ví dụ: Phố cổ Hội An"
+                value={locationName}
+                maxLength={50}
+                onChange={(e) => setLocationName(e.target.value)}
               />
             </label>
+          </div>
+
+          {/* Location Picker (Quick spots + inline Mapbox) */}
+          <div className="ig-field">
+            <span>Gắn vị trí lên bản đồ</span>
+            <div className="ig-preset-chips">
+              {VIETNAM_SPOTS.map((spot) => {
+                const isSelected =
+                  activeCoords &&
+                  Math.abs(activeCoords.lat - spot.lat) < 0.001 &&
+                  Math.abs(activeCoords.lng - spot.lng) < 0.001;
+                return (
+                  <button
+                    key={spot.label}
+                    type="button"
+                    className={`ig-preset-chip ${isSelected ? "active" : ""}`}
+                    onClick={() => {
+                      setPickedCoords({ lng: spot.lng, lat: spot.lat, name: spot.label });
+                      setLocationName(spot.label);
+                    }}
+                  >
+                    📍 {spot.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className={`ig-preset-chip ${showInlineMap ? "active" : ""}`}
+                onClick={() => setShowInlineMap((v) => !v)}
+              >
+                {showInlineMap ? "Ẩn bản đồ chọn" : "🗺 Chọn trên bản đồ"}
+              </button>
+            </div>
+
+            {activeCoords && (
+              <div className="ig-attached-location">
+                <span>
+                  📍 {locationName.trim() || activeCoords.name || "Tọa độ đã chọn"}:{" "}
+                  {Number(activeCoords.lat).toFixed(4)}, {Number(activeCoords.lng).toFixed(4)}
+                </span>
+                <button
+                  type="button"
+                  className="ig-link-btn-muted"
+                  onClick={() => {
+                    setPickedCoords(null);
+                    onClearAttachedLocation?.();
+                  }}
+                >
+                  Bỏ vị trí
+                </button>
+              </div>
+            )}
+
+            {showInlineMap && (
+              <div className="ig-inline-map-box">
+                <MapView
+                  posts={posts}
+                  selectedLocation={activeCoords}
+                  theme={theme}
+                  onLocationChange={(loc) => {
+                    setPickedCoords(loc);
+                    if (loc.name && !locationName.trim()) {
+                      setLocationName(loc.name.split(",")[0]);
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {mediaType === "image" && (
@@ -247,7 +341,12 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
             <button type="submit" className="ig-btn-primary" disabled={sending}>
               {sending ? "Đang gửi..." : "Đăng bài"}
             </button>
-            <button type="button" className="ig-btn-secondary" onClick={handleReset} disabled={sending}>
+            <button
+              type="button"
+              className="ig-btn-secondary"
+              onClick={handleReset}
+              disabled={sending}
+            >
               Xóa form
             </button>
             <button type="button" className="ig-btn-ghost" onClick={onClose}>
@@ -267,7 +366,11 @@ function PostForm({ currentUser, onAddPost, onClose, sending = false, sendError 
                 </span>
                 <div>
                   <strong>{currentUser.name}</strong>
-                  <span className="ig-card-sub">{location.trim() || currentUser.subtitle}</span>
+                  <span className="ig-card-sub">
+                    {activeCoords
+                      ? `📍 ${locationName.trim() || activeCoords.name || "Có vị trí đính kèm"} (${Number(activeCoords.lat).toFixed(4)}, ${Number(activeCoords.lng).toFixed(4)})`
+                      : locationName.trim() || currentUser.subtitle}
+                  </span>
                 </div>
               </div>
               <span className="ig-badge">{topic}</span>

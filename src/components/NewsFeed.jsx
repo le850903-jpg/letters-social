@@ -13,6 +13,7 @@ function NewsFeed({
   onAddComment,
   onToggleBookmark,
   onShare,
+  onOpenMapLocation,
 }) {
   console.log("Render NewsFeed");
   useEffect(() => {
@@ -41,6 +42,7 @@ function NewsFeed({
             onAddComment={onAddComment}
             onToggleBookmark={onToggleBookmark}
             onShare={onShare}
+            onOpenMapLocation={onOpenMapLocation}
           />
         ))}
       </div>

@@ -14,6 +14,7 @@ function PostCard({
   onAddComment,
   onToggleBookmark,
   onShare,
+  onOpenMapLocation,
 }) {
   console.log("Render PostCard:", post.id);
 
@@ -126,7 +127,20 @@ function PostCard({
               )}
             </div>
             <span className="ig-card-sub">
-              {post.location || "Lớp Ứng dụng Web"} · {topicLabel}
+              {typeof post.location === "object" && post.location !== null ? (
+                <button
+                  type="button"
+                  className="ig-location-link"
+                  onClick={() => onOpenMapLocation?.(post)}
+                  title="Xem vị trí bài đăng trên bản đồ"
+                >
+                  📍 {post.locationName || "Có vị trí đính kèm"} (
+                  {Number(post.location.lat).toFixed(4)}, {Number(post.location.lng).toFixed(4)})
+                </button>
+              ) : (
+                post.location || "Lớp Ứng dụng Web"
+              )}{" "}
+              · {topicLabel}
               {post.source === "api" ? " · API" : ""}
             </span>
           </div>
